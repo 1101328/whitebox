@@ -1,6 +1,7 @@
 import { Form, useLoaderData, useNavigation, redirect, useActionData } from 'react-router-dom'
 import { z } from 'zod'
 import { api } from '@/lib/api'
+import { isProfileComplete } from '@/lib/profileUtils'
 
 // 사용자 스키마 - 백엔드 필드명에 맞춤
 const UserSchema = z.object({
@@ -12,14 +13,15 @@ const UserSchema = z.object({
   postalCode: z.string().nullable(),
   prefecture: z.string().nullable(),
   city: z.string().nullable(),
-  address1: z.string().nullable(),
+  chomei: z.string().nullable(),
   building: z.string().nullable(),
   chome: z.string().nullable(),
   ban: z.string().nullable(),
   go: z.string().nullable(),
   gender: z.string().nullable(),
   phone: z.string().nullable(),
-  birthday: z.string().nullable()
+  birthday: z.string().nullable(),
+  banchi: z.string().nullable()
 })
 
 type User = z.infer<typeof UserSchema>
@@ -47,7 +49,14 @@ export async function loader({ request }: any) {
   if (!res.ok) return redirect('/auth/sign-in')
   
   const userData = await res.json()
-  return UserSchema.parse(userData)
+  const user = UserSchema.parse(userData)
+  
+  // 프로필 완성 여부 확인
+  if (!isProfileComplete(user)) {
+    return redirect('/profile/register')
+  }
+  
+  return user
 }
 
 export default function ProfileView() {
@@ -77,9 +86,18 @@ export default function ProfileView() {
         <p><strong>電話番号:</strong> {user.phone || '未設定'}</p>
         <p><strong>生年月日:</strong> {formatDate(user.birthday)}</p>
         <p><strong>郵便番号:</strong> {user.postalCode || '未設定'}</p>
-        <p><strong>住所:</strong> {user.prefecture || '未設定'}&nbsp;{user.city || '未設定'}&nbsp;{user.address1 || '未設定'}&nbsp;
-        {user.chome || '未設定'}丁目&nbsp;{user.ban || '未設定'}番&nbsp;{user.go || '未設定'}号&nbsp;{user.building || '未設定'}</p>  
-      </div>
+        <p><strong>住所:</strong> {user.prefecture || '未設定'}&nbsp;{user.city || '未設定'}&nbsp;{user.chomei || '未設定'}
+          {user.banchi ? (
+            <span>&nbsp;{user.banchi}</span>
+          ) : (
+            <span>
+              {user.chome && <span>&nbsp;{user.chome}丁目</span>}
+              {user.ban && <span>&nbsp;{user.ban}番</span>}
+              {user.go && <span>&nbsp;{user.go}号</span>}
+            </span>
+          )}
+          {user.building && <span>&nbsp;{user.building}</span>}</p>
+        </div>
       
       <Form method="post" replace className="row" style={{gap:8, marginTop:12}}>
         <button className="btn" name="intent" value="edit" disabled={nav.state==='submitting'}>
@@ -98,9 +116,9 @@ function getFieldLabel(field: string): string {
     email: 'メールアドレス',
     familyNameKanji: '姓 (漢字)', givenNameKanji: '名 (漢字)',
     familyNameKana: '姓 (かな)', givenNameKana: '名 (かな)',
+    gender: '性別', phone: '電話番号', birthday: '生年月日',
     postalCode: '郵便番号', prefecture: '都道府県', city: '市区町村',
-    address1: '住所', building: '建物名', chome: '丁目', ban: '番地', go: '号',
-    gender: '性別', phone: '電話番号', birthday: '生年月日'
+    chomei: '町名', chome: '丁目', ban: '番地', go: '号', building: '詳細住所 (建物名、部屋番号など)'
   }
   return labels[field] || field
 }
@@ -109,7 +127,7 @@ export async function action({ request }: any) {
   const form = await request.formData()
   const intent = String(form.get('intent')||'')
   
-  if (intent === 'edit') return redirect('/settings/profile')
+  if (intent === 'edit') return redirect('/profile/edit')
   if (intent === 'signout') {
     await api('/auth/sign-out', { method:'POST' })
     return redirect('/auth/sign-in')

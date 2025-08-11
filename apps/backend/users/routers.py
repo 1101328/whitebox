@@ -5,6 +5,8 @@ from core.db import get_db
 from .schemas import ProfileIn, UserOut, DeleteIn
 from users.models import User
 from core.security import decode_token, verify_password
+from auth.service import complete_user_profile
+from auth.schemas import SignUpCompleteIn
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -32,6 +34,20 @@ def update_me(payload: ProfileIn, request: Request, db: Session = Depends(get_db
         setattr(user, k, v)
     db.add(user)
     db.commit()
+    return {"ok": True}
+
+@router.post("/profile/complete")
+def complete_profile(payload: SignUpCompleteIn, request: Request, db: Session = Depends(get_db)):
+    """이메일 인증 후 사용자 프로필을 완성합니다."""
+    user = current_user_from_cookies(request, db)
+    
+    if not user.email_verified:
+        raise HTTPException(400, "メール認証が完了していません")
+    
+    success, error = complete_user_profile(db, user.id, payload.model_dump())
+    if not success:
+        raise HTTPException(400, error)
+    
     return {"ok": True}
 
 @router.delete("/me")

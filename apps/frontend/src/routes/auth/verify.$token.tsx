@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { api } from '@/lib/api'
+import { isProfileComplete } from '@/lib/profileUtils'
 
 // loader 함수追加
 export async function loader() {
@@ -30,9 +31,52 @@ export default function VerifyEmail() {
 
         if (res.ok) {
           setStatus('success')
-          setMessage('メール認証が完了しました。自動的にログインされます。')
-          // 成功時はプロフィール画面に移動
-          setTimeout(() => navigate('/settings/profile/view'), 2000)
+          setMessage('メール認証が完了しました。プロフィール確認中...')
+          
+          // 프로필 완성 여부 확인
+          try {
+            const profileRes = await api('/users/me')
+            if (profileRes.ok) {
+              const user = await profileRes.json()
+              
+              // 프로필 완성 여부 확인
+              const profileComplete = isProfileComplete(user)
+              
+              // 디버깅을 위한 로그
+              console.log('프로필 상태:', {
+                user,
+                profileComplete,
+                postalCode: user.postalCode,
+                prefecture: user.prefecture,
+                city: user.city,
+                chomei: user.chomei,
+                chome: user.chome,
+                ban: user.ban,
+                go: user.go,
+                gender: user.gender,
+                phone: user.phone,
+                birthday: user.birthday
+              })
+              
+              if (profileComplete) {
+                // 프로필이 완성된 경우 프로필 조회 페이지로 이동
+                setMessage('メール認証が完了しました。プロフィールページに移動します。')
+                setTimeout(() => navigate('/profile/view'), 2000)
+              } else {
+                // 프로필이 미완성인 경우 프로필 등록 페이지로 이동
+                setMessage('メール認証が完了しました。プロフィール登録ページに移動します。')
+                setTimeout(() => navigate('/profile/register'), 2000)
+              }
+            } else {
+              // 프로필 정보를 가져올 수 없는 경우 기본적으로 프로필 등록 페이지로 이동
+              setMessage('メール認証が完了しました。プロフィール登録ページに移動します。')
+              setTimeout(() => navigate('/profile/register'), 2000)
+            }
+          } catch (profileError) {
+            // 프로필 확인 중 오류가 발생한 경우 기본적으로 프로필 등록 페이지로 이동
+            setMessage('メール認証が完了しました。プロフィール登録ページに移動します。')
+            setTimeout(() => navigate('/profile/register'), 2000)
+          }
         } else {
           setStatus('error')
           const errorText = await res.text()

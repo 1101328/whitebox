@@ -17,6 +17,6 @@ async def ziplookup(q: str = Query(..., description="郵便番号 (123-4567 形�
         return {
             "prefecture": r0["address1"],
             "city": r0["address2"],
-            "address1": r0["address3"],
+            "chomei": r0["address3"],
         }
     return {}

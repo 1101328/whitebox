@@ -38,9 +38,9 @@ export async function action({ request }: any) {
   })
   
   if (!res.ok) {
-    const error = await res.text()
-    return { error }
+    const errorData = await res.json()
+    return { error: errorData.detail || 'ログインに失敗しました' }
   }
   
-  return redirect('/settings/profile/view')
+  return redirect('/profile/view')
 }
