@@ -36,6 +36,7 @@ export default function SignUp() {
     <div>
       <h1>新規登録</h1>
       <Form method="post" replace>
+        {/* 기본 정보 */}
         <div>
           <label>メールアドレス:</label>
           <input type="email" name="email" required />
@@ -51,6 +52,8 @@ export default function SignUp() {
           <label>パスワード確認:</label>
           <input type="password" name="passwordConfirm" required />
         </div>
+        
+        {/* 이름 정보 */}
         <div>
           <label>姓 (漢字):</label>
           <input type="text" name="familyNameKanji" required />
@@ -67,6 +70,61 @@ export default function SignUp() {
           <label>名 (かな):</label>
           <input type="text" name="givenNameKana" required />
         </div>
+
+        {/* 개인정보 */}
+        <div>
+          <label>性別:</label>
+          <select name="gender" required>
+            <option value="">選択してください</option>
+            <option value="male">男性</option>
+            <option value="female">女性</option>
+            <option value="other">その他</option>
+          </select>
+        </div>
+        <div>
+          <label>電話番号:</label>
+          <input type="tel" name="phone" required />
+        </div>
+        <div>
+          <label>生年月日:</label>
+          <input type="date" name="birthday" required />
+        </div>
+        
+        {/* 주소 정보 */}
+        <div>
+          <label>郵便番号:</label>
+          <input type="text" name="postalCode" required />
+        </div>
+        <div>
+          <label>都道府県:</label>
+          <input type="text" name="prefecture" required />
+        </div>
+        <div>
+          <label>市区町村:</label>
+          <input type="text" name="city" required />
+        </div>
+        <div>
+          <label>住所:</label>
+          <input type="text" name="address1" required />
+        </div>
+        <div>
+          <label>建物名:</label>
+          <input type="text" name="building" />
+        </div>
+        <div>
+          <label>丁目:</label>
+          <input type="text" name="chome" required />
+        </div>
+        <div>
+          <label>番地:</label>
+          <input type="text" name="ban" required />
+        </div>
+        <div>
+          <label>号:</label>
+          <input type="text" name="go" required />
+        </div>
+        
+
         {result?.error && <p style={{color: 'red'}}>{result.error}</p>}
         <button type="submit" disabled={nav.state==='submitting'}>
           {nav.state==='submitting' ? '登録中...' : '登録'}
@@ -99,6 +157,17 @@ export async function action({ request }: any) {
     givenNameKanji: String(form.get('givenNameKanji')||''),
     familyNameKana: String(form.get('familyNameKana')||''),
     givenNameKana: String(form.get('givenNameKana')||''),
+    postalCode: String(form.get('postalCode')||''),
+    prefecture: String(form.get('prefecture')||''),
+    city: String(form.get('city')||''),
+    address1: String(form.get('address1')||''),
+    building: String(form.get('building')||''),
+    chome: String(form.get('chome')||''),
+    ban: String(form.get('ban')||''),
+    go: String(form.get('go')||''),
+    gender: String(form.get('gender')||''),
+    phone: String(form.get('phone')||''),
+    birthday: String(form.get('birthday')||'')
   }
   
   const res = await api('/auth/sign-up', {
